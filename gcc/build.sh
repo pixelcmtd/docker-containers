@@ -19,7 +19,7 @@ cd build-binutils
 make -j$(nproc)
 make install
 cd /usr/src/build-gcc
-../gcc-*/configure --target=$3 --prefix=/usr --program-prefix=$3- --disable-nls --enable-languages=c,c++ --without-headers
+../gcc-*/configure --target=$3 --prefix=/usr --program-prefix=$3- --disable-nls --enable-languages=c,c++ --without-headers --enable-checking=release
 make -j$(nproc) all-gcc
 make -j$(nproc) all-target-libgcc
 make install-gcc
