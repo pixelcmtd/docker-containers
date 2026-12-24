@@ -66,6 +66,8 @@ jobs:
           file: gcc/Dockerfile
           platforms: linux/amd64,linux/arm64
           tags: chrissx/gcc-${{ matrix.target }}:${{ matrix.tag }}
+          cache-from: type=gha,scope=gcc-${{ matrix.target }}-${{ matrix.tag }}
+          cache-to: type=gha,mode=max,scope=gcc-${{ matrix.target }}-${{ matrix.tag }}
           build-args: |
             GCC=${{ matrix.gcc }}
             TARGET=${{ matrix.target }}
