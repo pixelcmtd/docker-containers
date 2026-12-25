@@ -1,0 +1,71 @@
+name: Build and publish GCC containers
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "gcc/**"
+      - ".github/workflows/gcc.yml"
+  schedule:
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+
+jobs:
+  gcc:
+    name: gcc-${{ matrix.target }}-${{ matrix.tag }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-none-elf
+            tag: "11"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
+          - target: aarch64-none-elf
+            tag: "11"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
+          - target: arm-linux-gnueabihf
+            tag: "11"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
+          - target: x86_64-none-elf
+            tag: "12"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-12.5.0/gcc-12.5.0.tar.xz
+          - target: aarch64-none-elf
+            tag: "12"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-12.5.0/gcc-12.5.0.tar.xz
+          - target: x86_64-none-elf
+            tag: "13"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-13.5.0/gcc-13.5.0.tar.xz
+          - target: aarch64-none-elf
+            tag: "13"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-13.5.0/gcc-13.5.0.tar.xz
+          - target: x86_64-none-elf
+            tag: "14"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-14.4.0/gcc-14.4.0.tar.xz
+          - target: aarch64-none-elf
+            tag: "14"
+            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-14.4.0/gcc-14.4.0.tar.xz
+          - target: x86_64-none-elf
+            tag: trunk
+            gcc: https://github.com/gcc-mirror/gcc/archive/refs/heads/master.tar.gz
+          - target: aarch64-none-elf
+            tag: trunk
+            gcc: https://github.com/gcc-mirror/gcc/archive/refs/heads/master.tar.gz
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          push: true
+          context: gcc
+          file: gcc/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          tags: chrissx/gcc-${{ matrix.target }}:${{ matrix.tag }}
+          build-args: |
+            GCC=${{ matrix.gcc }}
+            TARGET=${{ matrix.target }}
