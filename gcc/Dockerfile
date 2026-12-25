@@ -33,8 +33,8 @@ RUN set -uxe; \
     cd build-binutils; \
     ../binutils-*/configure --target="$TARGET" --prefix=/usr --program-prefix="$TARGET-" --with-sysroot --disable-nls --disable-werror; \
     make -j"$(nproc)"; \
-    make install; \
     make DESTDIR=/out install; \
+    cp -a /out/. /; \
     rm -rf /usr/src/*
 
 FROM binutils AS gcc
@@ -59,10 +59,12 @@ RUN set -uxe; \
 
 FROM base AS tools
 
+ARG TOOLS="https://github.com/pixelcmtd/tools/archive/refs/heads/master.tar.gz"
+
 RUN set -uxe; \
     mkdir -p /usr/src /out/usr/local/bin; \
     cd /usr/src; \
-    curl -Lo tools https://github.com/pixelcmtd/tools/archive/refs/heads/master.tar.gz; \
+    curl -Lo tools "$TOOLS"; \
     tar xf tools; \
     cd tools-*; \
     make -C sm; \
@@ -73,11 +75,9 @@ RUN set -uxe; \
 
 FROM ubuntu:latest AS runtime
 
-ENV DEBIAN_FRONTEND=noninteractive
-
-RUN apt-get update && \
-    apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends \
+RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       libgmp3-dev \
       libmpfr-dev \
       libisl-dev \
