@@ -12,63 +12,27 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  id-token: write
 
 jobs:
   refs:
     runs-on: ubuntu-latest
     outputs:
-      cache-repo: ${{ steps.resolve.outputs.cache-repo }}
       gcc-trunk-url: ${{ steps.resolve.outputs.gcc-trunk-url }}
       tools-url: ${{ steps.resolve.outputs.tools-url }}
     steps:
       - id: resolve
         run: |
-          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           GCC_SHA=$(git ls-remote https://github.com/gcc-mirror/gcc.git refs/heads/master | cut -f1)
           TOOLS_SHA=$(git ls-remote https://github.com/pixelcmtd/tools.git refs/heads/master | cut -f1)
           {
-            echo "cache-repo=ghcr.io/${OWNER}/docker-containers-cache"
             echo "gcc-trunk-url=https://github.com/gcc-mirror/gcc/archive/${GCC_SHA}.tar.gz"
             echo "tools-url=https://github.com/pixelcmtd/tools/archive/${TOOLS_SHA}.tar.gz"
           } >> "$GITHUB_OUTPUT"
 
-  binutils:
-    name: binutils-${{ matrix.target }}
-    needs: refs
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-          - x86_64-none-elf
-          - aarch64-none-elf
-          - arm-linux-gnueabihf
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
-        with:
-          push: false
-          context: gcc
-          file: gcc/Dockerfile
-          target: binutils
-          platforms: linux/amd64,linux/arm64
-          cache-from: type=registry,ref=${{ needs.refs.outputs.cache-repo }}:binutils-${{ matrix.target }}
-          cache-to: type=registry,ref=${{ needs.refs.outputs.cache-repo }}:binutils-${{ matrix.target }},mode=max
-          build-args: |
-            TARGET=${{ matrix.target }}
-
   gcc:
     name: gcc-${{ matrix.target }}-${{ matrix.tag }}
-    needs: [refs, binutils]
-    runs-on: ubuntu-latest
+    needs: refs
     strategy:
       fail-fast: false
       matrix:
@@ -106,31 +70,26 @@ jobs:
           - target: aarch64-none-elf
             tag: trunk
             gcc: trunk
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: true
+      context: gcc
+      platforms: linux/amd64,linux/arm64
+      job-name-prefix: gcc-${{ matrix.target }}-${{ matrix.tag }}
+      cache: true
+      cache-mode: max
+      cache-scope: gcc-${{ matrix.target }}-${{ matrix.tag }}
+      meta-images: chrissx/gcc-${{ matrix.target }}
+      meta-flavor: latest=false
+      meta-tags: |
+        type=raw,value=${{ matrix.tag }}
+      build-args: |
+        GCC=${{ matrix.gcc == 'trunk' && needs.refs.outputs.gcc-trunk-url || matrix.gcc }}
+        TARGET=${{ matrix.target }}
+        TOOLS=${{ needs.refs.outputs.tools-url }}
+    secrets:
+      registry-auths: |
+        - registry: docker.io
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
-        with:
-          push: true
-          context: gcc
-          file: gcc/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          tags: chrissx/gcc-${{ matrix.target }}:${{ matrix.tag }}
-          cache-from: |
-            type=registry,ref=${{ needs.refs.outputs.cache-repo }}:gcc-${{ matrix.target }}-${{ matrix.tag }}
-            type=registry,ref=${{ needs.refs.outputs.cache-repo }}:binutils-${{ matrix.target }}
-          cache-to: type=registry,ref=${{ needs.refs.outputs.cache-repo }}:gcc-${{ matrix.target }}-${{ matrix.tag }},mode=max
-          build-args: |
-            GCC=${{ matrix.gcc == 'trunk' && needs.refs.outputs.gcc-trunk-url || matrix.gcc }}
-            TARGET=${{ matrix.target }}
-            TOOLS=${{ needs.refs.outputs.tools-url }}
