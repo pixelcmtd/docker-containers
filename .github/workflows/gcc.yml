@@ -43,9 +43,6 @@ jobs:
           - target: aarch64-none-elf
             tag: "11"
             gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
-          - target: arm-linux-gnueabihf
-            tag: "11"
-            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
           - target: x86_64-none-elf
             tag: "12"
             gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-12.5.0/gcc-12.5.0.tar.xz
