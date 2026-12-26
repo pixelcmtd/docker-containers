@@ -43,7 +43,6 @@ jobs:
         target:
           - x86_64-none-elf
           - aarch64-none-elf
-          - arm-linux-gnueabihf
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4
@@ -77,9 +76,6 @@ jobs:
             tag: "11"
             gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
           - target: aarch64-none-elf
-            tag: "11"
-            gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
-          - target: arm-linux-gnueabihf
             tag: "11"
             gcc: ftp://ftp.gnu.org/gnu/gcc/gcc-11.5.0/gcc-11.5.0.tar.xz
           - target: x86_64-none-elf
