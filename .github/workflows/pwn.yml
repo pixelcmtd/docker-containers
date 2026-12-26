@@ -10,20 +10,23 @@ on:
     - cron: "0 0 1 * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   pwn:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: true
+      file: pwn.Dockerfile
+      platforms: linux/amd64,linux/arm64
+      meta-images: chrissx/pwn
+      meta-tags: |
+        type=raw,value=latest
+    secrets:
+      registry-auths: |
+        - registry: docker.io
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
-        with:
-          push: true
-          file: pwn.Dockerfile
-          platforms: linux/amd64,linux/arm64
-          tags: chrissx/pwn:latest
